@@ -23,15 +23,31 @@ from .db import Approval, Document, Log, Session, Task, User
 from .seed import bootstrap_admin, seed
 
 log = logging.getLogger("app")
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s"
+)
 DEFAULT_SECRET = "change-me-to-a-long-random-string-please"
 
 
 def recover_interrupted():
     """Work that was in flight when the process died can't finish; say so instead of hanging."""
     with Session.begin() as s:
-        s.execute(update(Task).where(Task.status == "running").values(status="failed", answer="The server restarted while this task was running. Please run it again."))
-        stuck = s.execute(update(Approval).where(Approval.status == "processing").values(status="failed", result="The server restarted during execution. Check whether the action happened before requesting it again.")).rowcount
+        s.execute(
+            update(Task)
+            .where(Task.status == "running")
+            .values(
+                status="failed",
+                answer="The server restarted while this task was running. Please run it again.",
+            )
+        )
+        stuck = s.execute(
+            update(Approval)
+            .where(Approval.status == "processing")
+            .values(
+                status="failed",
+                result="The server restarted during execution. Check whether the action happened before requesting it again.",
+            )
+        ).rowcount
         if stuck:
             log.warning("%s approval(s) were interrupted mid-execution", stuck)
 
@@ -39,14 +55,24 @@ def recover_interrupted():
 @asynccontextmanager
 async def lifespan(app):
     prod = settings.app_env == "production"
-    if prod and (settings.jwt_secret == DEFAULT_SECRET or len(settings.jwt_secret) < 32):
-        raise RuntimeError("Refusing to start in production: set JWT_SECRET to a random string of 32+ characters")
+    if prod and (
+        settings.jwt_secret == DEFAULT_SECRET or len(settings.jwt_secret) < 32
+    ):
+        raise RuntimeError(
+            "Refusing to start in production: set JWT_SECRET to a random string of 32+ characters"
+        )
     distributed = bool(settings.redis_url)
-    if distributed and (settings.database_url.startswith("sqlite") or not settings.qdrant_url):
-        raise RuntimeError("REDIS_URL is set, so DATABASE_URL must be PostgreSQL and QDRANT_URL a Qdrant server: SQLite and embedded Qdrant can't be shared between processes")
+    if distributed and (
+        settings.database_url.startswith("sqlite") or not settings.qdrant_url
+    ):
+        raise RuntimeError(
+            "REDIS_URL is set, so DATABASE_URL must be PostgreSQL and QDRANT_URL a Qdrant server: SQLite and embedded Qdrant can't be shared between processes"
+        )
     with shared.startup_lock():
         cfg = AlembicConfig()
-        cfg.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "migrations"))
+        cfg.set_main_option(
+            "script_location", str(Path(__file__).resolve().parents[1] / "migrations")
+        )
         command.upgrade(cfg, "head")
         if not distributed:
             recover_interrupted()  # with Redis, other instances may be mid-task; the reaper handles it
@@ -59,6 +85,7 @@ async def lifespan(app):
     stop = threading.Event()
     if distributed:
         from .queue import start_reaper
+
         start_reaper(stop)
     yield
     stop.set()
@@ -66,19 +93,42 @@ async def lifespan(app):
     rag.client.cache_clear()
 
 
-app = FastAPI(title="Intelligent Enterprise AI Agent", version="1.0.0", lifespan=lifespan,
-              description="Multi-agent system with RAG, tool calling and human approval.")
+app = FastAPI(
+    title="Intelligent Enterprise AI Agent",
+    version="1.0.0",
+    lifespan=lifespan,
+    description="Multi-agent system with RAG, tool calling and human approval.",
+)
 app.add_middleware(GZipMiddleware, minimum_size=800)
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.middleware("http")
 async def request_log(request: Request, call_next):
     rid, t0 = uuid.uuid4().hex[:12], time.time()
     response = await call_next(request)
-    response.headers.update({"X-Request-ID": rid, "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
+    response.headers.update(
+        {
+            "X-Request-ID": rid,
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+        }
+    )
     if request.url.path.startswith("/api/"):
-        log.info("rid=%s %s %s %s %dms", rid, request.method, request.url.path, response.status_code, (time.time() - t0) * 1000)
+        log.info(
+            "rid=%s %s %s %s %dms",
+            rid,
+            request.method,
+            request.url.path,
+            response.status_code,
+            (time.time() - t0) * 1000,
+        )
     return response
 
 
@@ -147,22 +197,32 @@ def create_user(body: NewUser, admin: User = Depends(require("admin"))):
     with Session.begin() as s:
         if s.scalar(select(User).where(User.username == body.username)):
             raise HTTPException(409, "Username already exists")
-        u = User(username=body.username, role=body.role, password_hash=hash_password(body.password))
-        s.add(u); s.flush()
+        u = User(
+            username=body.username,
+            role=body.role,
+            password_hash=hash_password(body.password),
+        )
+        s.add(u)
+        s.flush()
         return public_user(u)
 
 
 @app.patch("/api/users/{user_id}", tags=["users"])
 def patch_user(user_id: int, body: UserPatch, admin: User = Depends(require("admin"))):
     if user_id == admin.id:
-        raise HTTPException(400, "Use another admin account to change your own role or status")
+        raise HTTPException(
+            400, "Use another admin account to change your own role or status"
+        )
     with Session.begin() as s:
         u = s.get(User, user_id)
         if not u:
             raise HTTPException(404, "User not found")
-        if body.role is not None: u.role = body.role
-        if body.active is not None: u.active = body.active
-        if body.password: u.password_hash = hash_password(body.password)
+        if body.role is not None:
+            u.role = body.role
+        if body.active is not None:
+            u.active = body.active
+        if body.password:
+            u.password_hash = hash_password(body.password)
         u.token_version += 1
         return public_user(u)
 
@@ -170,14 +230,19 @@ def patch_user(user_id: int, body: UserPatch, admin: User = Depends(require("adm
 @app.get("/api/ready", tags=["system"])
 def ready():
     checks = {}
-    probes = {"database": lambda: Session().execute(text("select 1")), "qdrant": lambda: rag.client().get_collections()}
+    probes = {
+        "database": lambda: Session().execute(text("select 1")),
+        "qdrant": lambda: rag.client().get_collections(),
+    }
     if settings.redis_url:
         probes["redis"] = lambda: shared.redis().ping()
     for name, fn in probes.items():
         try:
-            fn(); checks[name] = "ok"
+            fn()
+            checks[name] = "ok"
         except Exception as e:
-            log.error("readiness %s: %s", name, e); checks[name] = "unavailable"
+            log.error("readiness %s: %s", name, e)
+            checks[name] = "unavailable"
     return JSONResponse(checks, 200 if set(checks.values()) == {"ok"} else 503)
 
 
@@ -190,16 +255,38 @@ def health():
 def list_documents(user: User = Depends(require("admin", "manager"))):
     docs = rag.visible_documents(user)
     with Session() as s:
-        names = dict(s.execute(select(User.id, User.username).where(User.id.in_({d.owner_id for d in docs}))).all()) if docs else {}
-    return [{**{k: v for k, v in row(d).items() if k != "path"}, "owner": names.get(d.owner_id, "")} for d in docs]
+        names = (
+            dict(
+                s.execute(
+                    select(User.id, User.username).where(
+                        User.id.in_({d.owner_id for d in docs})
+                    )
+                ).all()
+            )
+            if docs
+            else {}
+        )
+    return [
+        {
+            **{k: v for k, v in row(d).items() if k != "path"},
+            "owner": names.get(d.owner_id, ""),
+        }
+        for d in docs
+    ]
 
 
 @app.post("/api/documents", tags=["documents"], status_code=201)
-def upload(file: UploadFile, visibility: Literal["private", "company", "managers"] = Form("private"), user: User = Depends(require("admin", "manager"))):
+def upload(
+    file: UploadFile,
+    visibility: Literal["private", "company", "managers"] = Form("private"),
+    user: User = Depends(require("admin", "manager")),
+):
     name = Path(file.filename or "").name
     ext = Path(name).suffix.lower()
     if ext not in rag.SUPPORTED:
-        raise HTTPException(400, f"Unsupported file type. Allowed: {', '.join(sorted(rag.SUPPORTED))}")
+        raise HTTPException(
+            400, f"Unsupported file type. Allowed: {', '.join(sorted(rag.SUPPORTED))}"
+        )
     data = file.file.read(settings.max_upload_mb * 2**20 + 1)
     if len(data) > settings.max_upload_mb * 2**20:
         raise HTTPException(413, f"File exceeds {settings.max_upload_mb} MB")
@@ -207,7 +294,9 @@ def upload(file: UploadFile, visibility: Literal["private", "company", "managers
     path = Path(settings.upload_dir) / f"{uuid.uuid4().hex}{ext}"
     path.write_bytes(data)
     with Session.begin() as s:
-        doc = Document(owner_id=user.id, filename=name, path=str(path), visibility=visibility)
+        doc = Document(
+            owner_id=user.id, filename=name, path=str(path), visibility=visibility
+        )
         s.add(doc)
     try:
         n = rag.index_document(doc)
@@ -241,20 +330,40 @@ class Ask(BaseModel):
 @app.post("/api/tasks", tags=["tasks"], status_code=202)
 def create_task(body: Ask, bg: BackgroundTasks, user: User = Depends(current_user)):
     with Session.begin() as s:
-        active = s.scalar(select(func.count()).select_from(Task).where(Task.user_id == user.id, Task.status == "running"))
+        active = s.scalar(
+            select(func.count())
+            .select_from(Task)
+            .where(Task.user_id == user.id, Task.status == "running")
+        )
         if active >= settings.max_active_tasks_per_user:
-            raise HTTPException(429, "You already have tasks running. Wait for one to finish.")
-        t = Task(user_id=user.id, query=body.query, conversation_id=body.conversation_id or uuid.uuid4().hex)
+            raise HTTPException(
+                429, "You already have tasks running. Wait for one to finish."
+            )
+        t = Task(
+            user_id=user.id,
+            query=body.query,
+            conversation_id=body.conversation_id or uuid.uuid4().hex,
+        )
         s.add(t)
     if settings.redis_url:
         from .queue import enqueue
+
         try:
             enqueue(t.id)
         except Exception:
             log.exception("could not enqueue task %s", t.id)
             with Session.begin() as s:
-                s.execute(update(Task).where(Task.id == t.id).values(status="failed", answer="The task queue is unavailable. Please try again shortly."))
-            raise HTTPException(503, "The task queue is unavailable. Please try again shortly.")
+                s.execute(
+                    update(Task)
+                    .where(Task.id == t.id)
+                    .values(
+                        status="failed",
+                        answer="The task queue is unavailable. Please try again shortly.",
+                    )
+                )
+            raise HTTPException(
+                503, "The task queue is unavailable. Please try again shortly."
+            )
     else:
         bg.add_task(agents.run_task, t.id, user)
     return {"id": t.id, "conversation_id": t.conversation_id}
@@ -263,18 +372,63 @@ def create_task(body: Ask, bg: BackgroundTasks, user: User = Depends(current_use
 @app.get("/api/tasks", tags=["tasks"])
 def list_tasks(user: User = Depends(current_user)):
     with Session() as s:
-        rows = s.execute(select(Task.id, Task.conversation_id, Task.query, Task.status, Task.created_at).where(Task.user_id == user.id, Task.deleted == False).order_by(Task.id.desc()).limit(100))
-        return [{"id": r.id, "conversation_id": r.conversation_id, "query": r.query[:160], "status": r.status, "created_at": r.created_at} for r in rows]
+        rows = s.execute(
+            select(
+                Task.id, Task.conversation_id, Task.query, Task.status, Task.created_at
+            )
+            .where(Task.user_id == user.id, Task.deleted == False)
+            .order_by(Task.id.desc())
+            .limit(100)
+        )
+        return [
+            {
+                "id": r.id,
+                "conversation_id": r.conversation_id,
+                "query": r.query[:160],
+                "status": r.status,
+                "created_at": r.created_at,
+            }
+            for r in rows
+        ]
+
+
+@app.get("/api/admin/tasks", tags=["monitoring"])
+def admin_list_tasks(admin: User = Depends(require("admin"))):
+    """Allow admins to monitor tasks across all users."""
+    with Session() as s:
+        results = s.execute(
+            select(Task, User.username)
+            .join(User, User.id == Task.user_id)
+            .where(Task.deleted == False)
+            .order_by(Task.id.desc())
+            .limit(200)
+        ).all()
+
+        return [{**row(task), "username": username} for task, username in results]
 
 
 @app.get("/api/tasks/{task_id}", tags=["tasks"])
 def get_task(task_id: int, user: User = Depends(current_user)):
     with Session() as s:
         t = s.get(Task, task_id)
-        if not t or t.deleted or (t.user_id != user.id and user.role != "admin"):  # admins can open any task
+        if (
+            not t or t.deleted or (t.user_id != user.id and user.role != "admin")
+        ):  # admins can open any task
             raise HTTPException(404, "Task not found")
-        logs = [row(l) for l in s.scalars(select(Log).where(Log.task_id == task_id).order_by(Log.id))]
-        apps = [row(a) for a in s.scalars(select(Approval).where(Approval.task_id == task_id).order_by(Approval.id))]
+        logs = [
+            row(l)
+            for l in s.scalars(
+                select(Log).where(Log.task_id == task_id).order_by(Log.id)
+            )
+        ]
+        apps = [
+            row(a)
+            for a in s.scalars(
+                select(Approval)
+                .where(Approval.task_id == task_id)
+                .order_by(Approval.id)
+            )
+        ]
     return {**row(t), "logs": logs, "approvals": apps}
 
 
@@ -291,7 +445,14 @@ def cancel_task(task_id: int, user: User = Depends(current_user)):
         partial = shared.partial.get(task_id, "")
         t.status, t.claimed = "cancelled", False
         t.answer = (partial.strip() + "\n\n" if partial.strip() else "") + "_Stopped._"
-        s.add(Log(task_id=task_id, agent="system", kind="decision", message=f"Stopped by {user.username}"))
+        s.add(
+            Log(
+                task_id=task_id,
+                agent="system",
+                kind="decision",
+                message=f"Stopped by {user.username}",
+            )
+        )
     shared.partial.pop(task_id, None)
     return {"id": task_id, "status": "cancelled"}
 
@@ -301,7 +462,11 @@ def delete_conversation(conversation_id: str, user: User = Depends(current_user)
     """Delete a conversation: stop anything running, scrub its content and trace, drop it from memory.
     Approval records are kept as the audit trail of actions; pending ones are rejected."""
     with Session.begin() as s:
-        q = select(Task).where(Task.conversation_id == conversation_id, Task.deleted == False).with_for_update()
+        q = (
+            select(Task)
+            .where(Task.conversation_id == conversation_id, Task.deleted == False)
+            .with_for_update()
+        )
         if user.role != "admin":
             q = q.where(Task.user_id == user.id)
         tasks = list(s.scalars(q))
@@ -315,8 +480,15 @@ def delete_conversation(conversation_id: str, user: User = Depends(current_user)
             t.claimed, t.deleted = False, True
             t.query, t.answer, t.citations, t.plan = "[deleted]", "", [], []
         s.execute(delete(Log).where(Log.task_id.in_(ids)))
-        s.execute(update(Approval).where(Approval.task_id.in_(ids), Approval.status == "pending")
-                  .values(status="rejected", result="Conversation was deleted before review.", decided_by=user.username))
+        s.execute(
+            update(Approval)
+            .where(Approval.task_id.in_(ids), Approval.status == "pending")
+            .values(
+                status="rejected",
+                result="Conversation was deleted before review.",
+                decided_by=user.username,
+            )
+        )
     for i in ids:
         shared.partial.pop(i, None)
     try:
@@ -329,12 +501,28 @@ def delete_conversation(conversation_id: str, user: User = Depends(current_user)
 def fingerprint(task_id: int):
     """One cheap query that changes whenever the task, its trace or its approvals change."""
     with Session() as s:
-        t = s.execute(select(Task.status, Task.answer, Task.attempt).where(Task.id == task_id, Task.deleted == False)).one_or_none()
+        t = s.execute(
+            select(Task.status, Task.answer, Task.attempt).where(
+                Task.id == task_id, Task.deleted == False
+            )
+        ).one_or_none()
         if not t:
             raise HTTPException(404, "Task not found")
-        return (t.status, len(t.answer), t.attempt, s.scalar(select(func.max(Log.id)).where(Log.task_id == task_id)),
-                s.scalar(select(func.count(Approval.id)).where(Approval.task_id == task_id)), s.scalar(select(func.max(Approval.id)).where(Approval.task_id == task_id)),
-                s.scalar(select(func.count(Approval.id)).where(Approval.task_id == task_id, Approval.status == "pending")))
+        return (
+            t.status,
+            len(t.answer),
+            t.attempt,
+            s.scalar(select(func.max(Log.id)).where(Log.task_id == task_id)),
+            s.scalar(
+                select(func.count(Approval.id)).where(Approval.task_id == task_id)
+            ),
+            s.scalar(select(func.max(Approval.id)).where(Approval.task_id == task_id)),
+            s.scalar(
+                select(func.count(Approval.id)).where(
+                    Approval.task_id == task_id, Approval.status == "pending"
+                )
+            ),
+        )
 
 
 @app.get("/api/tasks/{task_id}/stream", tags=["tasks"])
@@ -347,7 +535,14 @@ async def stream_task(task_id: int, user: User = Depends(current_user)):
         seen = await run_in_threadpool(fingerprint, task_id)
         while True:
             running = snap["status"] == "running"
-            out = json.dumps(jsonable_encoder({**snap, "partial": shared.partial.get(task_id, "") if running else ""}))
+            out = json.dumps(
+                jsonable_encoder(
+                    {
+                        **snap,
+                        "partial": shared.partial.get(task_id, "") if running else "",
+                    }
+                )
+            )
             if out != last:
                 yield f"data: {out}\n\n"
                 last, beat = out, time.time()
@@ -365,20 +560,38 @@ async def stream_task(task_id: int, user: User = Depends(current_user)):
             except HTTPException:
                 return
 
-    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 def can_review(task: Task, reviewer: User, visible: set[int]) -> bool:
     """A reviewer must not learn the contents of documents they cannot open themselves."""
-    return reviewer.role == "admin" or task.user_id == reviewer.id or all(c.get("doc_id") in visible for c in task.citations)
+    return (
+        reviewer.role == "admin"
+        or task.user_id == reviewer.id
+        or all(c.get("doc_id") in visible for c in task.citations)
+    )
 
 
 @app.get("/api/approvals", tags=["approvals"])
 def list_approvals(user: User = Depends(require("admin", "manager"))):
     with Session() as s:
         visible = {d.id for d in rag.visible_documents(user)}
-        q = select(Approval, Task, User.username).join(Task, Task.id == Approval.task_id).join(User, User.id == Task.user_id).order_by(Approval.id.desc()).limit(100)
-        return [{**row(a), "requested_by": name} for a, t, name in s.execute(q) if can_review(t, user, visible)]
+        q = (
+            select(Approval, Task, User.username)
+            .join(Task, Task.id == Approval.task_id)
+            .join(User, User.id == Task.user_id)
+            .order_by(Approval.id.desc())
+            .limit(100)
+        )
+        return [
+            {**row(a), "requested_by": name}
+            for a, t, name in s.execute(q)
+            if can_review(t, user, visible)
+        ]
 
 
 class Decision(BaseModel):
@@ -387,22 +600,43 @@ class Decision(BaseModel):
 
 
 @app.post("/api/approvals/{approval_id}", tags=["approvals"])
-def decide(approval_id: int, body: Decision, user: User = Depends(require("admin", "manager"))):
+def decide(
+    approval_id: int, body: Decision, user: User = Depends(require("admin", "manager"))
+):
     with Session() as s:
         found = s.get(Approval, approval_id)
-        if found and not can_review(s.get(Task, found.task_id), user, {d.id for d in rag.visible_documents(user)}):
-            raise HTTPException(403, "This action is based on documents you don't have access to")
+        if found and not can_review(
+            s.get(Task, found.task_id),
+            user,
+            {d.id for d in rag.visible_documents(user)},
+        ):
+            raise HTTPException(
+                403, "This action is based on documents you don't have access to"
+            )
     if settings.redis_url and body.approve:
         shared.redis().set(f"hb:approval:{approval_id}", 1, ex=settings.heartbeat_ttl)
     with Session.begin() as s:
         # Atomic claim, so two reviewers (or a double click) cannot execute the same action twice.
-        claimed = s.execute(update(Approval).where(Approval.id == approval_id, Approval.status == "pending")
-                            .values(status="processing" if body.approve else "rejected", decided_by=user.username)).rowcount
+        claimed = s.execute(
+            update(Approval)
+            .where(Approval.id == approval_id, Approval.status == "pending")
+            .values(
+                status="processing" if body.approve else "rejected",
+                decided_by=user.username,
+            )
+        ).rowcount
         if not claimed:
             raise HTTPException(409, "Approval not found or already decided")
         a = s.get(Approval, approval_id)
         if body.approve and body.payload and a.action == "send_email":
-            a.payload = {**a.payload, **{k: str(v) for k, v in body.payload.items() if k in ("to", "subject", "body")}}
+            a.payload = {
+                **a.payload,
+                **{
+                    k: str(v)
+                    for k, v in body.payload.items()
+                    if k in ("to", "subject", "body")
+                },
+            }
     status, result = "rejected", "Rejected by reviewer"
     if body.approve:
         try:
@@ -413,9 +647,23 @@ def decide(approval_id: int, body: Decision, user: User = Depends(require("admin
     with Session.begin() as s:
         a = s.get(Approval, approval_id)
         a.status, a.result = status, result
-        s.add(Log(task_id=a.task_id, agent="human", kind="decision", message=f"{user.username}: {status}. {result}"))
+        s.add(
+            Log(
+                task_id=a.task_id,
+                agent="human",
+                kind="decision",
+                message=f"{user.username}: {status}. {result}",
+            )
+        )
         s.flush()
-        left = s.scalar(select(func.count()).select_from(Approval).where(Approval.task_id == a.task_id, Approval.status.in_(["pending", "processing"])))
+        left = s.scalar(
+            select(func.count())
+            .select_from(Approval)
+            .where(
+                Approval.task_id == a.task_id,
+                Approval.status.in_(["pending", "processing"]),
+            )
+        )
         t = s.get(Task, a.task_id)
         if not left and t.status == "awaiting_approval":
             t.status = "completed"
@@ -426,19 +674,57 @@ def decide(approval_id: int, body: Decision, user: User = Depends(require("admin
 def metrics(user: User = Depends(require("admin", "manager"))):
     with Session() as s:
         total = s.scalar(select(func.count(Task.id))) or 0
-        agg = s.execute(select(func.count(Task.id), func.coalesce(func.sum(Task.latency_ms), 0), func.coalesce(func.sum(Task.tokens_in + Task.tokens_out), 0),
-                               func.coalesce(func.sum(Task.cost_usd), 0.0), func.coalesce(func.sum(case((Task.status == "failed", 1), else_=0)), 0)).where(Task.status != "running")).one()
+
+        agg = s.execute(
+            select(
+                func.count(Task.id),
+                func.coalesce(func.sum(Task.latency_ms), 0),
+                func.coalesce(func.sum(Task.tokens_in + Task.tokens_out), 0),
+                func.coalesce(func.sum(Task.cost_usd), 0.0),
+                func.coalesce(func.sum(case((Task.status == "failed", 1), else_=0)), 0),
+            ).where(Task.status != "running")
+        ).one()
+
         done, lat, tokens, cost, failed = agg
-        tool_logs = s.execute(select(Log.message, Log.data).where(Log.kind == "tool")).all()
-        errors = s.execute(select(Log.task_id, Log.message).where(Log.kind == "error").order_by(Log.id.desc()).limit(10)).all()
+
+        tool_logs = s.execute(
+            select(Log.message, Log.data).where(Log.kind == "tool")
+        ).all()
+
+        # Only admins can retrieve system error details.
+        if user.role == "admin":
+            errors = s.execute(
+                select(Log.task_id, Log.message)
+                .where(Log.kind == "error")
+                .order_by(Log.id.desc())
+                .limit(10)
+            ).all()
+        else:
+            errors = []
+
     tool_counts = {}
+
     for msg, data in tool_logs:
         c = tool_counts.setdefault(msg, {"calls": 0, "failed": 0})
-        c["calls"] += 1; c["failed"] += not data.get("ok")
+        c["calls"] += 1
+        c["failed"] += not data.get("ok")
+
     n = done or 1
-    return {"tasks": total, "success_rate": (done - failed) / n if done else None, "failed": int(failed),
-            "avg_latency_ms": int(lat / n), "tokens": int(tokens), "cost_usd": round(float(cost), 4), "tools": tool_counts,
-            "recent_errors": [{"task_id": t, "message": m} for t, m in reversed(errors)]}
+
+    return {
+        "tasks": total,
+        "success_rate": (done - failed) / n if done else None,
+        "failed": int(failed),
+        "avg_latency_ms": int(lat / n),
+        "tokens": int(tokens),
+        "cost_usd": round(float(cost), 4),
+        "tools": tool_counts,
+        "recent_errors": [
+            {"task_id": task_id, "message": message}
+            for task_id, message in reversed(errors)
+        ],
+        "errors_visible": user.role == "admin",
+    }
 
 
 dist = ROOT / "frontend" / "dist"
