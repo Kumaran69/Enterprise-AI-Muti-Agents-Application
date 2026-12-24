@@ -1,10 +1,22 @@
 import os, sys, tempfile
 from pathlib import Path
-tmp = os.environ.get("TEST_TMP") or tempfile.mkdtemp()
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{tmp}/t.db")
-os.environ.setdefault("QDRANT_URL", "")
+tmp = tempfile.mkdtemp()
+
+os.environ["DATABASE_URL"] = f"sqlite:///{tmp}/t.db"
+os.environ["APP_ENV"] = "development"
+os.environ["SEED_DEMO"] = "true"
+os.environ["QDRANT_URL"] = ""
 os.environ["REDIS_URL"] = ""
-os.environ.update(QDRANT_PATH=f"{tmp}/q", UPLOAD_DIR=f"{tmp}/up", EMBEDDING_BACKEND="hash", FAST_MODELS="demo:rules", STRONG_MODELS="demo:rules", SMTP_HOST="")
+
+os.environ.update(
+    QDRANT_PATH=f"{tmp}/q",
+    UPLOAD_DIR=f"{tmp}/up",
+    EMBEDDING_BACKEND="hash",
+    FAST_MODELS="demo:rules",
+    STRONG_MODELS="demo:rules",
+    SMTP_HOST=""
+)
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pytest
 from fastapi.testclient import TestClient
