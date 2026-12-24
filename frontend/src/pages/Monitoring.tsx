@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Empty, Icon, PageHeader, Skeleton } from '../ui'
+import { Empty, Icon, Notice, PageHeader, Skeleton } from '../ui'
 
 export default function Monitoring() {
   const [m, setM] = useState<any>(null)
-  useEffect(() => { const load = () => { if (!document.hidden) api('/metrics').then(setM).catch(() => {}) }; load(); const id = setInterval(load, 5000); return () => clearInterval(id) }, [])
-  if (!m) return <div><PageHeader title="Agent monitoring" /><Skeleton rows={4} /></div>
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    const load = () => {
+      if (document.hidden) return
+      api('/metrics').then(data => { setM(data); setErr('') }).catch(e => setErr((e as Error).message))
+    }
+    load(); const id = setInterval(load, 5000); return () => clearInterval(id)
+  }, [])
+  if (!m) return <div><PageHeader title="Agent monitoring" />{err ? <Notice kind="error">{err}</Notice> : <Skeleton rows={4} />}</div>
   const rate = m.success_rate == null ? null : m.success_rate * 100
   const tiles: [string, string, string | number, string][] = [['bolt', 'Tasks', m.tasks, 'text-violet-400 bg-violet-500/15'], ['clock', 'Avg latency', `${(m.avg_latency_ms / 1000).toFixed(2)}s`, 'text-sky-500 bg-sky-500/15'],
     ['warn', 'Failed', m.failed, 'text-red-400 bg-red-500/15'], ['spark', 'Tokens', m.tokens.toLocaleString(), 'text-amber-500 bg-amber-500/15'], ['coin', 'Cost', `$${m.cost_usd}`, 'text-emerald-500 bg-emerald-500/15']]
@@ -14,6 +21,7 @@ export default function Monitoring() {
   return (
     <div>
       <PageHeader title="Agent monitoring" sub="Live performance of the multi-agent system. Refreshes every few seconds." />
+      {err && <div className="mb-4"><Notice kind="error">{err}</Notice></div>}
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="card card-pad grid place-items-center">
           <svg width="150" height="150" viewBox="0 0 130 130"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--accent)" /><stop offset="1" stopColor="var(--accent2)" /></linearGradient></defs>
@@ -29,7 +37,8 @@ export default function Monitoring() {
             <div className="h-2 overflow-hidden rounded-full bg-surface2"><div className="h-2 rounded-full" style={{ width: `${t.calls / max * 100}%`, background: 'linear-gradient(90deg, var(--accent), var(--accent2))' }} /></div></div>)}
           {!tools.length && <p className="text-xs text-mute">No tool calls yet.</p>}</div>
         <div className="card card-pad"><h3 className="mb-4 text-sm font-semibold">Recent failures</h3>
-          {m.recent_errors.length ? m.recent_errors.map((e: any, i: number) => <div key={i} className="mb-2 flex gap-2 rounded-lg bg-red-500/8 px-3 py-2 text-xs"><Icon n="warn" size={14} className="mt-px shrink-0 text-red-400" /><span><b>#{e.task_id}</b> <span className="text-mute">{e.message}</span></span></div>) : <Empty icon="check" title="No errors recorded" />}</div>
+          {m.errors_visible === false ? <p className="text-xs text-mute">System error details are restricted to administrators.</p>
+            : m.recent_errors.length ? m.recent_errors.map((e: any, i: number) => <div key={i} className="mb-2 flex gap-2 rounded-lg bg-red-500/8 px-3 py-2 text-xs"><Icon n="warn" size={14} className="mt-px shrink-0 text-red-400" /><span><b>#{e.task_id}</b> <span className="text-mute">{e.message}</span></span></div>) : <Empty icon="check" title="No errors recorded" />}</div>
       </div>
     </div>
   )

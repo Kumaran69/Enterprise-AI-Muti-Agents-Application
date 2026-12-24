@@ -4,6 +4,26 @@ import { Icon, Md, StatusChip } from '../ui'
 
 const dot: Record<string, string> = { supervisor: 'bg-violet-500', research: 'bg-emerald-500', data_analyst: 'bg-amber-400', report: 'bg-sky-500', email: 'bg-pink-500', verification: 'bg-orange-500', answer: 'bg-indigo-400', human: 'bg-teal-400', system: 'bg-red-500' }
 const agentName = (a: string) => a.replace('_', ' ')
+const agents = [
+  { id: 'supervisor', responsibility: 'Plans the specialist workflow' },
+  { id: 'research', responsibility: 'Searches documents and records' },
+  { id: 'data_analyst', responsibility: 'Analyzes CSV and Excel data' },
+  { id: 'verification', responsibility: 'Checks evidence and relevance' },
+  { id: 'report', responsibility: 'Writes structured reports' },
+  { id: 'email', responsibility: 'Drafts approval-gated emails' },
+]
+function agentExecution(task: Task, agent: string) {
+  const planned = agent === 'supervisor' || task.plan.includes(agent) ||
+    (agent === 'verification' && task.plan.some(name => name === 'research' || name === 'data_analyst'))
+  const logs = (task.logs ?? []).filter(log => log.agent === agent)
+  const latest = logs.at(-1)
+  const issue = logs.some(log => log.kind === 'error' || log.data?.ok === false)
+  const state = !planned ? 'Not selected'
+    : issue ? 'Issue logged'
+      : latest ? task.status === 'running' ? 'Activity recorded' : 'Executed'
+        : task.status === 'running' ? 'Planned' : 'Not observed'
+  return { state, latest }
+}
 
 type Example = [icon: string, title: string, text: string]
 const examples = (role?: string): Example[] => {
@@ -108,7 +128,7 @@ export default function Chat() {
 
   return (
     <div className="flex h-full">
-      <div className={`${hist ? 'absolute inset-y-0 left-[68px] z-20 shadow-2xl' : 'hidden'} glass w-64 shrink-0 flex-col gap-1 overflow-auto border-0 border-r p-3 xl:static xl:flex xl:shadow-none`}>
+      <div className={`${hist ? 'absolute inset-y-0 left-0 z-20 shadow-2xl' : 'hidden'} glass w-64 shrink-0 flex-col gap-1 overflow-auto border-0 border-r p-3 xl:static xl:flex xl:shadow-none`}>
         <button className="btn mb-2 w-full" onClick={() => { setTasks([]); setConv(null); setSel(null); setHist(false) }}><Icon n="plus" size={16} />New chat</button>
         <div className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-mute">Recent</div>
         {convs.map(t => <div key={t.conversation_id} className={`group flex items-center rounded-lg transition ${t.conversation_id === conv ? 'bg-accent/15 text-ink' : 'text-mute hover:bg-surface2 hover:text-ink'}`}>
@@ -151,8 +171,23 @@ export default function Chat() {
       </div>
       {trace && <aside className="glass hidden w-80 shrink-0 overflow-auto border-0 border-l p-4 lg:block">
         <div className="mb-1 flex items-center justify-between"><h3 className="text-sm font-semibold">Agent activity</h3>{cur && <StatusChip s={cur.status} />}</div>
-        {!cur ? <p className="mt-3 text-xs text-mute">Run a task to see every agent step, tool call and decision here.</p> : <>
+        {!cur ? <div className="mt-4 space-y-2">
+          {agents.map((agent, i) => <div key={agent.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface2/35 p-3 fade-in" style={{ animationDelay: `${i * 45}ms` }}>
+            <span className={`h-2.5 w-2.5 rounded-full ${dot[agent.id]}`} /><div><div className="text-xs font-semibold capitalize">{agentName(agent.id)}</div><div className="mt-0.5 text-[10px] text-mute">{agent.responsibility}</div></div>
+          </div>)}
+          <p className="pt-2 text-[11px] leading-relaxed text-mute">Select a task to inspect its plan and recorded agent activity.</p>
+        </div> : <>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">{[['Time', cur.latency_ms ? `${(cur.latency_ms / 1000).toFixed(1)}s` : '–'], ['Tokens', String(cur.tokens_in + cur.tokens_out)], ['Steps', String(cur.logs?.length ?? 0)]].map(([k, v]) => <div key={k} className="rounded-xl border border-line bg-surface2/60 py-2"><div className="text-sm font-semibold">{v}</div><div className="text-[10px] uppercase tracking-wider text-mute">{k}</div></div>)}</div>
+          <div className="mt-4 space-y-2">
+            {agents.map(agent => {
+              const { state, latest } = agentExecution(cur, agent.id)
+              const color = state === 'Issue logged' ? 'bg-red-500' : state === 'Executed' ? 'bg-emerald-500' : state === 'Activity recorded' ? dot[agent.id] : 'bg-slate-500'
+              return <div key={agent.id} className="rounded-xl border border-line bg-surface2/35 p-3">
+                <div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${color}`} /><span className="text-xs font-semibold capitalize">{agentName(agent.id)}</span><span className="ml-auto text-[10px] text-mute">{state}</span></div>
+                <div className="mt-1 pl-[18px] text-[10px] text-mute">{latest ? `${latest.kind}${latest.duration_ms ? ` · ${latest.duration_ms}ms` : ''} — ${latest.message}` : agent.responsibility}</div>
+              </div>
+            })}
+          </div>
           <ol className="mt-5 space-y-4 border-l border-line pl-4">{cur.logs?.map(l => <li key={l.id} className="relative text-xs fade-in">
             <span className={`absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-[var(--surface)] ${l.kind === 'error' || l.data?.ok === false ? 'bg-red-500' : dot[l.agent] ?? 'bg-slate-500'}`} />
             <div className="font-semibold capitalize">{agentName(l.agent)} <span className="font-normal text-mute">· {l.kind}{l.duration_ms ? ` · ${l.duration_ms}ms` : ''}</span></div>

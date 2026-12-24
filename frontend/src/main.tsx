@@ -75,6 +75,8 @@ function App() {
   const [page, setPage] = useState('Chat')
   const [theme, toggle] = useTheme()
   const [pending, setPending] = useState(0)
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileNav, setMobileNav] = useState(false)
   const staff = user && user.role !== 'employee'
   useEffect(() => {
     if (!staff) return
@@ -86,26 +88,34 @@ function App() {
   const nav = navFor(user.role)
   const current = nav.some(n => n.id === page) ? page : 'Chat'
   return (
-    <div className="flex h-full">
-      <aside className="glass flex w-[68px] shrink-0 flex-col border-0 border-r p-2.5 lg:w-60 lg:p-3.5">
-        <div className="mb-6 flex items-center gap-3 px-1.5 pt-1"><Logo /><span className="hidden text-lg font-bold tracking-wide lg:block">Orchestra</span></div>
-        <nav className="space-y-1">{nav.map(n => <button key={n.id} title={n.label} onClick={() => setPage(n.id)}
-          className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${n.id === current ? 'bg-accent/15 text-ink' : 'text-mute hover:bg-surface2 hover:text-ink'}`}>
-          {n.id === current && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full" style={{ background: 'linear-gradient(var(--accent), var(--accent2))' }} />}
-          <Icon n={n.icon} className={n.id === current ? 'text-accent' : ''} /><span className="hidden lg:block">{n.label}</span>
-          {n.id === 'Approvals' && pending > 0 && <span className="absolute right-2 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-black lg:static lg:ml-auto">{pending}</span>}
+    <div className="app-shell flex h-full">
+      {mobileNav && <button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/55 backdrop-blur-sm md:hidden" onClick={() => setMobileNav(false)} />}
+      <aside className={`sidebar fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-line p-3 transition-[width,transform] duration-300 md:relative md:translate-x-0 ${mobileNav ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'md:w-[76px]' : 'md:w-[232px]'} w-[232px]`}>
+        <div className="mb-6 flex h-10 items-center gap-3 px-1.5">
+          <Logo /><span className={`text-[17px] font-bold tracking-tight ${collapsed ? 'md:hidden' : ''}`}>Orchestra</span>
+          <button title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(v => !v)} className="ml-auto hidden rounded-lg border border-line p-1.5 text-mute hover:bg-surface2 hover:text-ink md:block"><Icon n="menu" size={16} /></button>
+        </div>
+        <nav className="space-y-1">{nav.map(n => <button key={n.id} title={n.label} onClick={() => { setPage(n.id); setMobileNav(false) }}
+          className={`nav-item flex w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${n.id === current ? 'active text-ink' : 'text-mute hover:bg-surface2/70 hover:text-ink'}`}>
+          <Icon n={n.icon} className={n.id === current ? 'text-accent' : ''} /><span className={collapsed ? 'md:hidden' : ''}>{n.label}</span>
+          {n.id === 'Approvals' && pending > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-black ${collapsed ? 'md:hidden' : 'ml-auto'}`}>{pending}</span>}
         </button>)}</nav>
         <div className="mt-auto space-y-2">
-          <button onClick={toggle} title="Toggle theme" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-mute hover:bg-surface2 hover:text-ink"><Icon n={theme === 'dark' ? 'sun' : 'moon'} /><span className="hidden lg:block">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
-          <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface2/60 p-2">
-            <Avatar name={user.username} /><div className="hidden min-w-0 flex-1 lg:block"><div className="truncate text-sm font-semibold">{user.username}</div><RoleBadge role={user.role} /></div>
-            <button title="Sign out" className="hidden rounded-lg p-1.5 text-mute hover:bg-surface hover:text-red-400 lg:block" onClick={() => { session.set(null); setUser(null) }}><Icon n="logout" size={16} /></button>
+          <button onClick={toggle} title="Toggle theme" className="nav-item flex w-full items-center gap-3 rounded-xl px-3 text-sm text-mute hover:bg-surface2/70 hover:text-ink"><Icon n={theme === 'dark' ? 'sun' : 'moon'} /><span className={collapsed ? 'md:hidden' : ''}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
+          <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface/70 p-2">
+            <Avatar name={user.username} /><div className={`min-w-0 flex-1 ${collapsed ? 'md:hidden' : ''}`}><div className="truncate text-sm font-semibold">{user.username}</div><RoleBadge role={user.role} /></div>
+            <button title="Sign out" className={`rounded-lg p-1.5 text-mute hover:bg-surface2 hover:text-red-400 ${collapsed ? 'md:hidden' : ''}`} onClick={() => { session.set(null); setUser(null) }}><Icon n="logout" size={16} /></button>
           </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-auto">
+        {current !== 'Chat' && <header className="topbar sticky top-0 z-30 flex items-center border-b border-line px-4 md:px-7">
+          <button className="mr-3 rounded-lg p-2 text-mute hover:bg-surface2 md:hidden" onClick={() => setMobileNav(true)} title="Open navigation"><Icon n="menu" /></button>
+          <div className="flex min-w-0 items-center gap-2 text-sm"><span className="text-mute">Workspace</span><span className="text-mute/50">/</span><span className="truncate font-semibold">{current === 'Monitoring' ? 'Agent monitoring' : current}</span></div>
+          <button onClick={() => setPage('Account')} title="Account" className="ml-auto rounded-full"><Avatar name={user.username} size={32} /></button>
+        </header>}
         <div className={current === 'Chat' ? 'h-full' : 'hidden'}><Chat /></div>
-        {current !== 'Chat' && <div className="mx-auto max-w-5xl p-6 lg:p-8"><Suspense fallback={<Skeleton />}>
+        {current !== 'Chat' && <div className="page-enter mx-auto max-w-6xl p-5 md:p-7 lg:p-8"><Suspense fallback={<Skeleton />}>
           {current === 'Documents' && <Documents user={user} />}
           {current === 'Approvals' && <Approvals onCount={setPending} />}
           {current === 'Monitoring' && <Monitoring />}

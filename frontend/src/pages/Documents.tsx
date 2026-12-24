@@ -47,7 +47,7 @@ export default function Documents({ user }: { user: User }) {
           <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[10px] font-bold uppercase ${extColor[ext(d.filename)] ?? 'bg-surface2 text-mute'}`}>{ext(d.filename)}</div>
           <div className="min-w-0 flex-1"><div className="truncate font-medium">{d.filename}</div><div className="text-xs text-mute">{d.chunks} {d.chunks === 1 ? 'section' : 'sections'} indexed{d.owner && session.get()?.role === 'admin' ? ' · by ' + d.owner : ''}</div></div>
           <VisBadge v={d.visibility} />
-          <button className="rounded-lg p-2 text-mute hover:bg-red-500/10 hover:text-red-400" title="Delete" onClick={async () => { if (!confirm(`Delete ${d.filename}?`)) return; try { await api(`/documents/${d.id}`, { method: 'DELETE' }); load() } catch (e) { setMsg({ k: 'error', t: (e as Error).message }) } }}><Icon n="trash" size={17} /></button>
+          {(user.role === 'admin' || d.owner === user.username) && <button className="rounded-lg p-2 text-mute hover:bg-red-500/10 hover:text-red-400" title="Delete" onClick={async () => { if (!confirm(`Delete ${d.filename}?`)) return; try { await api(`/documents/${d.id}`, { method: 'DELETE' }); load() } catch (e) { setMsg({ k: 'error', t: (e as Error).message }) } }}><Icon n="trash" size={17} /></button>}
         </div>)}</div>}
     </div>
   )

@@ -8,6 +8,7 @@ function Item({ a, done }: { a: Approval; done: () => void }) {
   const [p, setP] = useState(a.payload), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const pending = a.status === 'pending'
   async function decide(approve: boolean) {
+    if (!window.confirm(approve ? 'Approve this action? This will execute it.' : 'Reject this action? It will not be executed.')) return
     setBusy(true); setErr('')
     try { await api(`/approvals/${a.id}`, { method: 'POST', body: JSON.stringify({ approve, payload: p }) }); done() }
     catch (e) { setErr((e as Error).message) }
