@@ -21,7 +21,7 @@ const features = [['bolt', 'Multi-agent orchestration', 'Supervisor, research, a
   ['shield', 'Role-based access', 'Employees, managers and admins see only the documents and data their role allows.'],
   ['check', 'Human approval', 'Emails and record changes wait for a manager before anything happens.']]
 
-function Login({ onLogin }: { onLogin: (u: User) => void }) {
+function Login({ onLogin, onBack }: { onLogin: (u: User) => void; onBack: () => void }) {
   const [username, setU] = useState(''), [password, setP] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   async function submit(e?: React.FormEvent, creds = { username, password }) {
     e?.preventDefault(); setBusy(true); setErr('')
@@ -30,7 +30,8 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
     setBusy(false)
   }
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+    <div className="relative grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <button onClick={onBack} className="btn btn-ghost absolute left-5 top-5 z-10 !px-3 !py-2 text-xs sm:left-8 sm:top-8" aria-label="Back to home">← Home</button>
       <div className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex" style={{ background: 'linear-gradient(145deg, #1a1147 0%, #0b1a3d 55%, #06324a 100%)' }}>
         <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full opacity-40 blur-3xl" style={{ background: 'var(--accent)' }} />
         <div className="absolute -bottom-32 right-0 h-96 w-96 rounded-full opacity-30 blur-3xl" style={{ background: 'var(--accent2)' }} />
@@ -61,6 +62,70 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
   )
 }
 
+function Landing({ onSignIn }: { onSignIn: () => void }) {
+  return (
+    <main className="min-h-screen overflow-hidden">
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+        <a href="/" className="flex items-center gap-3" aria-label="Orchestra home">
+          <Logo size={40} /><span className="text-lg font-bold tracking-tight">Orchestra</span>
+        </a>
+        <button className="btn btn-ghost !px-4 !py-2.5" onClick={onSignIn}>Sign in <Icon n="send" size={16} /></button>
+      </header>
+      <section className="mx-auto grid min-h-[calc(100vh-80px)] max-w-7xl items-center gap-12 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-12 lg:pb-24">
+        <div className="fade-in">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent">
+            <Icon n="spark" size={14} /> Your enterprise AI workspace
+          </div>
+          <h1 className="max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+            Company knowledge, <span className="grad-text">orchestrated.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-mute sm:text-lg">
+            Meet your AI assistant for trusted answers, data insights, and everyday work—grounded in your company knowledge and guided by people.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <button className="btn !px-5 !py-3" onClick={onSignIn}><Icon n="chat" size={17} /> Open assistant <Icon n="send" size={16} /></button>
+            <span className="text-xs text-mute">Sign in to continue to your workspace</span>
+          </div>
+          <div className="mt-12 flex flex-wrap gap-x-7 gap-y-3 border-t border-line pt-6 text-xs text-mute">
+            <span className="flex items-center gap-2"><Icon n="shield" size={15} className="text-accent" /> Role-aware answers</span>
+            <span className="flex items-center gap-2"><Icon n="check" size={15} className="text-accent" /> Human-approved actions</span>
+            <span className="flex items-center gap-2"><Icon n="bolt" size={15} className="text-accent" /> Specialist AI agents</span>
+          </div>
+        </div>
+        <div className="relative mx-auto w-full max-w-lg fade-in">
+          <div className="absolute -inset-12 rounded-full bg-accent/10 blur-3xl" />
+          <div className="card relative overflow-hidden p-5 sm:p-7">
+            <div className="mb-7 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="grid h-11 w-11 place-items-center rounded-2xl text-white shadow-lg" style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))' }}><Icon n="spark" size={22} /></div>
+                <div><div className="font-semibold">Your AI assistant</div><div className="mt-0.5 text-xs text-mute">Ready to help across your workspace</div></div>
+              </div>
+              <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-500"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> ONLINE</span>
+            </div>
+            <div className="rounded-2xl border border-line bg-surface2/60 p-4">
+              <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-mute"><Icon n="chat" size={15} /> START A CONVERSATION</div>
+              <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-mute">Ask about a policy, explore your data, or get help with a task…</div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['Search company knowledge', 'Analyze a report', 'Draft an email'].map((item, index) => <span key={item} className="chip border-line bg-surface text-mute"><Icon n={['search', 'pulse', 'mail'][index]} size={12} />{item}</span>)}
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[
+                ['search', 'Research', 'Finds relevant sources'],
+                ['pulse', 'Analysis', 'Turns data into insight'],
+                ['shield', 'Safeguards', 'Keeps people in control'],
+              ].map(([icon, title, detail]) => <div key={title} className="rounded-xl border border-line bg-surface/70 p-3">
+                <Icon n={icon} size={16} className="mb-2 text-accent" /><div className="text-xs font-semibold">{title}</div><div className="mt-1 text-[10px] leading-4 text-mute">{detail}</div>
+              </div>)}
+            </div>
+            <div className="mt-5 flex items-center gap-2 border-t border-line pt-4 text-[11px] text-mute"><Icon n="lock" size={14} /> Your access follows your organization’s permissions.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
+
 type Nav = { id: string; label: string; icon: string }
 function navFor(role: User['role']): Nav[] {
   const n: Nav[] = [{ id: 'Chat', label: 'Assistant', icon: 'chat' }]
@@ -72,6 +137,7 @@ function navFor(role: User['role']): Nav[] {
 
 function App() {
   const [user, setUser] = useState(session.get())
+  const [showLogin, setShowLogin] = useState(false)
   const [page, setPage] = useState('Chat')
   const [theme, toggle] = useTheme()
   const [pending, setPending] = useState(0)
@@ -84,7 +150,9 @@ function App() {
     load(); const id = setInterval(load, 10000)
     return () => clearInterval(id)
   }, [staff])
-  if (!user) return <Login onLogin={u => { setUser(u); setPage('Chat') }} />
+  if (!user) return showLogin
+    ? <Login onBack={() => setShowLogin(false)} onLogin={u => { setUser(u); setPage('Chat') }} />
+    : <Landing onSignIn={() => setShowLogin(true)} />
   const nav = navFor(user.role)
   const current = nav.some(n => n.id === page) ? page : 'Chat'
   return (
