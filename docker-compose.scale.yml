@@ -1,0 +1,119 @@
+# Low-memory setup: load balancer + 1 app + 1 worker + Redis + PostgreSQL + Qdrant
+# Needs about 2.5 GB of RAM in total (give Docker Desktop at least 3 GB).
+#
+# Start:    docker compose -f docker-compose.scale.yml up -d --build
+# Rebuild:  docker compose -f docker-compose.scale.yml up -d --build   (after any code change)
+# Stops:    docker compose -f docker-compose.scale.yml down
+# Scale up later (more RAM): docker compose -f docker-compose.scale.yml up -d --scale app=2 --scale worker=2
+#
+# Public deployment: set APP_ENV, JWT_SECRET, ADMIN_PASSWORD and POSTGRES_PASSWORD in .env.
+
+x-app: &app
+  build: .
+  image: enterprise-ai-agent:latest
+  env_file:
+    - path: .env
+      required: false
+  environment: &env
+    APP_ENV: ${APP_ENV:-development}
+    JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string-please}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/agent
+    QDRANT_URL: http://qdrant:6333
+    REDIS_URL: redis://redis:6379/0
+    UPLOAD_DIR: /srv/data/uploads
+    FORWARDED_ALLOW_IPS: "*"
+  volumes:
+    - appdata:/srv/data
+  restart: unless-stopped
+
+services:
+  # FastAPI application (internal port only; Nginx reaches app:8000)
+  app:
+    <<: *app
+    expose:
+      - "8000"
+    mem_limit: 768m
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
+  # Celery worker: runs the agents (one task at a time)
+  worker:
+    <<: *app
+    working_dir: /srv/backend
+    command: celery -A app.queue worker --pool=threads --concurrency=1 --loglevel=info
+    healthcheck:
+      disable: true
+    mem_limit: 768m
+    depends_on:
+      app:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Nginx load balancer (open http://localhost:8000)
+  lb:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 32m
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Redis: queue broker. Capped, and never evicts queued jobs.
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 64mb --maxmemory-policy noeviction
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    mem_limit: 96m
+    restart: unless-stopped
+
+  # PostgreSQL, tuned small
+  db:
+    image: postgres:16
+    command: postgres -c shared_buffers=64MB -c max_connections=40 -c work_mem=4MB -c maintenance_work_mem=32MB
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: agent
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agent"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    mem_limit: 384m
+    restart: unless-stopped
+
+  # Qdrant vector database
+  qdrant:
+    image: qdrant/qdrant:latest
+    expose:
+      - "6333"
+      - "6334"
+    volumes:
+      - qdrantdata:/qdrant/storage
+    mem_limit: 384m
+    restart: unless-stopped
+
+volumes:
+  appdata:
+  pgdata:
+  qdrantdata:
+  redisdata:

@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/agent
+      QDRANT_URL: http://qdrant:6333
+      UPLOAD_DIR: /srv/data/uploads
+    volumes: [appdata:/srv/data]
+    depends_on:
+      db: { condition: service_healthy }
+      qdrant: { condition: service_started }
+    restart: on-failure
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agent
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 15
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes: [qdrantdata:/qdrant/storage]
+volumes: { appdata: {}, pgdata: {}, qdrantdata: {} }

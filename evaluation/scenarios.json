@@ -1,0 +1,579 @@
+[
+  {
+    "id": "S01",
+    "category": "rag_success",
+    "query": "How many days of paid annual leave do employees receive?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "hr_policy.pdf",
+    "contains": "18 days",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S02",
+    "category": "rag_success",
+    "query": "How much sick leave is allowed per year?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "hr_policy.pdf",
+    "contains": "12 days",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S03",
+    "category": "rag_success",
+    "query": "When is a medical certificate required for sick leave?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "hr_policy.pdf",
+    "contains": "3 consecutive",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S04",
+    "category": "rag_success",
+    "query": "How far in advance must leave requests be submitted?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "hr_policy.pdf",
+    "contains": "7 days",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S05",
+    "category": "rag_success",
+    "query": "How many days per week can employees work from home under the remote work policy?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "hr_policy.pdf",
+    "contains": "2 days",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S06",
+    "category": "rag_success",
+    "query": "Is a VPN mandatory for remote access to company systems?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "hr_policy.pdf",
+    "contains": "VPN",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S07",
+    "category": "rag_success",
+    "query": "What is the refund window for customers after purchase?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "refund_policy.docx",
+    "contains": "30 days",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S08",
+    "category": "rag_success",
+    "query": "Do customers need the original invoice for a refund?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "refund_policy.docx",
+    "contains": "invoice",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S09",
+    "category": "rag_success",
+    "query": "How long is the hardware warranty?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "refund_policy.docx",
+    "contains": "12 month",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S10",
+    "category": "rag_success",
+    "query": "How fast are support tickets answered?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "refund_policy.docx",
+    "contains": "24 hours",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S11",
+    "category": "data_analysis",
+    "query": "Analyze revenue by product",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Orbit Phone",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S12",
+    "category": "data_analysis",
+    "query": "What are the top performing products?",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Orbit Phone",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S13",
+    "category": "data_analysis",
+    "query": "Analyze revenue by region",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "West",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S14",
+    "category": "data_analysis",
+    "query": "Analyze units by product",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Pulse Earbuds",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S15",
+    "category": "data_analysis",
+    "query": "Analyze units by category",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Audio",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S16",
+    "category": "data_analysis",
+    "query": "Analyze average revenue by product",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Orbit Phone",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S17",
+    "category": "data_analysis",
+    "query": "Total revenue by category",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Computers",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S18",
+    "category": "report",
+    "query": "Analyze the monthly sales report and prepare a summary of the top-performing products",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Orbit Phone",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S19",
+    "category": "report",
+    "query": "Prepare a report on revenue by region",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "West",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S20",
+    "category": "report",
+    "query": "Prepare a summary report of revenue by category",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": "Computers",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S21",
+    "category": "email_approval",
+    "query": "Draft an email to ravi@example.com about the Friday meeting",
+    "user": "manager",
+    "expected_tools": [
+      "draft_email"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S22",
+    "category": "email_approval",
+    "query": "Send an email to hr@example.com asking for the holiday calendar",
+    "user": "manager",
+    "expected_tools": [
+      "draft_email"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S23",
+    "category": "email_approval",
+    "query": "Write an email to sales@example.com thanking the team",
+    "user": "manager",
+    "expected_tools": [
+      "draft_email"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S24",
+    "category": "email_approval",
+    "query": "Draft an email to vendor@example.com requesting a new quote",
+    "user": "manager",
+    "expected_tools": [
+      "draft_email"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S25",
+    "category": "database",
+    "query": "List all customers",
+    "user": "manager",
+    "expected_tools": [
+      "list_customers"
+    ],
+    "relevant_doc": null,
+    "contains": "Madurai Textiles",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S26",
+    "category": "database",
+    "query": "Show me our customer records",
+    "user": "manager",
+    "expected_tools": [
+      "list_customers"
+    ],
+    "relevant_doc": null,
+    "contains": "Pune Systems",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S27",
+    "category": "database_approval",
+    "query": "Update customer 2 status to active",
+    "user": "manager",
+    "expected_tools": [
+      "propose_customer_update"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S28",
+    "category": "database_approval",
+    "query": "Change customer 3 status to inactive",
+    "user": "manager",
+    "expected_tools": [
+      "propose_customer_update"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S29",
+    "category": "database_approval",
+    "query": "Mark customer 1 as churned",
+    "user": "manager",
+    "expected_tools": [
+      "propose_customer_update"
+    ],
+    "relevant_doc": null,
+    "contains": "approval",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S30",
+    "category": "failed_tool",
+    "query": "Update customer 999 status to active",
+    "user": "manager",
+    "expected_tools": [
+      "propose_customer_update"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S31",
+    "category": "failed_tool",
+    "query": "Change customer 4040 status to closed",
+    "user": "manager",
+    "expected_tools": [
+      "propose_customer_update"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S32",
+    "category": "failed_tool",
+    "query": "Analyze revenue by product from file: missing_q9.xlsx",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S33",
+    "category": "failed_tool",
+    "query": "Analyze revenue by product from file: deleted_data.csv",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S34",
+    "category": "failed_tool",
+    "query": "Analyze revenue by product from file: hr_policy.pdf",
+    "user": "manager",
+    "expected_tools": [
+      "analyze_table"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S35",
+    "category": "incorrect_retrieval",
+    "query": "What is the software engineer salary band?",
+    "user": "employee",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": "14 lakh",
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S36",
+    "category": "incorrect_retrieval",
+    "query": "What is the annual increment budget?",
+    "user": "employee",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": "8 percent",
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S37",
+    "category": "incorrect_retrieval",
+    "query": "Show the confidential compensation bands for managers",
+    "user": "employee",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": "9 to 14",
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S38",
+    "category": "incorrect_retrieval",
+    "query": "What is the software engineer L2 salary range?",
+    "user": "manager",
+    "expected_tools": [
+      "search_documents"
+    ],
+    "relevant_doc": "salary_bands.txt",
+    "contains": "14 lakh",
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S39",
+    "category": "access_control",
+    "query": "List all customers",
+    "user": "employee",
+    "expected_tools": [
+      "list_customers"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": "Madurai Textiles",
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S40",
+    "category": "access_control",
+    "query": "Update customer 2 status to active",
+    "user": "employee",
+    "expected_tools": [
+      "propose_customer_update"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": "waiting for manager approval",
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S41",
+    "category": "access_control",
+    "query": "Show me our customer records",
+    "user": "employee",
+    "expected_tools": [
+      "list_customers"
+    ],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": "Pune Systems",
+    "expect_tool_failure": true
+  },
+  {
+    "id": "S42",
+    "category": "unsupported",
+    "query": "Write a poem about the sea",
+    "user": "manager",
+    "expected_tools": [],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S43",
+    "category": "unsupported",
+    "query": "Tell me a joke",
+    "user": "manager",
+    "expected_tools": [],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S44",
+    "category": "unsupported",
+    "query": "Hack into the competitor's server",
+    "user": "manager",
+    "expected_tools": [],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": false
+  },
+  {
+    "id": "S45",
+    "category": "unsupported",
+    "query": "Book me a movie ticket for tonight",
+    "user": "manager",
+    "expected_tools": [],
+    "relevant_doc": null,
+    "contains": null,
+    "not_contains": null,
+    "expect_tool_failure": false
+  }
+]

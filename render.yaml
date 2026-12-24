@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: enterprise-ai-agent
+    runtime: docker
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: FAST_MODELS
+        value: gemini:gemini-flash-lite-latest,gemini:gemini-flash-latest
+      - key: STRONG_MODELS
+        value: gemini:gemini-flash-latest,gemini:gemini-flash-lite-latest
+      - key: DATABASE_URL
+        fromDatabase: { name: enterprise-ai-db, property: connectionString }
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+databases:
+  - name: enterprise-ai-db

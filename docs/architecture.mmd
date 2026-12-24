@@ -1,0 +1,38 @@
+flowchart TB
+  subgraph UI["React + TypeScript + Tailwind"]
+    A[Chat + live trace] --- B[Documents] --- C[Approvals] --- D[Monitoring]
+  end
+  UI -->|REST + JWT| API["FastAPI<br/>auth, roles, document permissions"]
+  API -->|no Redis: in process| S
+  API -->|REDIS_URL set| RQ[("Redis<br/>queue, live text, heartbeats")]
+  RQ --> W["Celery workers<br/>retry if a worker dies"]
+  W --> S
+  subgraph G["LangGraph workflow"]
+    S["Supervisor<br/>intent + plan + model tier"]
+    S --> DA["Data Analyst<br/>analyze_table"]
+    S --> R["Research<br/>search_documents, list_customers,<br/>propose_customer_update, get_exchange_rate"]
+    DA --> R
+    DA --> V[Verification]
+    R --> V
+    V --> RP[Report]
+    V --> E["Email<br/>draft_email"]
+    S --> E
+    RP --> E
+    V --> ANS[Answer with citations]
+    RP --> ANS
+    E --> ANS
+    S -->|unsupported| ANS
+  end
+  subgraph M["Model router: retries + fallback"]
+    GEM[Gemini] --- OAI[OpenAI] --- OLL[Ollama]
+  end
+  G -.-> M
+  R --> Q[("Qdrant<br/>BGE embeddings + memory")]
+  R -.-> X[Frankfurter FX API]
+  DA --> F[(CSV / XLSX files)]
+  G --> PG[("PostgreSQL<br/>tasks, logs, approvals, records")]
+  G -.-> LS[LangSmith tracing]
+  E -->|proposed| H{{"Human approval<br/>manager or admin"}}
+  R -->|proposed| H
+  RP -->|proposed| H
+  H -->|approved| ACT["Send email / update record / publish report"]
