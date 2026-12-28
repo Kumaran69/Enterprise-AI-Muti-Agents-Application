@@ -124,7 +124,7 @@ export default function Chat() {
           <button className="icon-btn xl:hidden" onClick={() => setHist(h => !h)} title="History" aria-label="Conversation history"><Icon n="menu" /></button>
           <div className="min-w-0 truncate font-semibold tracking-tight">{tasks[0]?.query ?? 'New conversation'}</div>
           {running && <span className="chip border-sky-500/25 bg-sky-500/10 text-sky-500"><span className="live-dot !bg-sky-500" />Working</span>}
-          <button className="ml-auto hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-mute transition hover:bg-surface2 hover:text-ink lg:flex" onClick={() => setTrace(t => !t)}><Icon n="pulse" size={15} />{trace ? 'Hide' : 'Show'} activity</button>
+          <button className="ml-auto hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-mute transition hover:bg-surface2 hover:text-ink lg:flex" onClick={() => setTrace(t => !t)}><Icon n="pulse" size={15} />{trace ? 'Hide' : 'Show'} activity</button>
         </header>
         <div className="flex-1 overflow-auto px-5 py-6">
           <div className="mx-auto max-w-3xl space-y-6">
